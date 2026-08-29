@@ -1,0 +1,22 @@
+{
+  "contractVersion": "1.1.0",
+  "commands": [
+    { "type": "CREATE_PET", "resourceId": "10000000-0000-4000-8000-000000000001", "name": "Luna", "species": "DOG" },
+    { "type": "UPDATE_PET", "resourceId": "10000000-0000-4000-8000-000000000001", "baseVersion": 1, "name": "Luna M." },
+    { "type": "DELETE_PET", "resourceId": "10000000-0000-4000-8000-000000000001", "baseVersion": 2 },
+    { "type": "CREATE_REMINDER", "resourceId": "20000000-0000-4000-8000-000000000001", "petId": "10000000-0000-4000-8000-000000000001", "sourceType": "CUSTOM", "subject": "Ração", "triggerAt": "2026-08-17T08:00:00.000Z", "recurrence": "DAILY" },
+    { "type": "UPDATE_REMINDER", "resourceId": "20000000-0000-4000-8000-000000000001", "baseVersion": 1, "subject": "Ração manhã" },
+    { "type": "DELETE_REMINDER", "resourceId": "20000000-0000-4000-8000-000000000001", "baseVersion": 2 },
+    { "type": "CREATE_ROUTINE_ACTIVITY", "resourceId": "30000000-0000-4000-8000-000000000001", "petId": "10000000-0000-4000-8000-000000000001", "title": "Passear" },
+    { "type": "UPDATE_ROUTINE_ACTIVITY", "resourceId": "30000000-0000-4000-8000-000000000001", "baseVersion": 1, "title": "Passear cedo" },
+    { "type": "DELETE_ROUTINE_ACTIVITY", "resourceId": "30000000-0000-4000-8000-000000000001", "baseVersion": 2 },
+    { "type": "COMPLETE_ROUTINE_ACTIVITY", "resourceId": "30000000-0000-4000-8000-000000000001", "completionId": "40000000-0000-4000-8000-000000000001", "date": "2026-08-17" }
+  ],
+  "results": [
+    { "operationId": "operation-001", "outcome": "APPLIED", "resource": { "id": "30000000-0000-4000-8000-000000000001", "petId": "10000000-0000-4000-8000-000000000001", "title": "Passear", "active": true, "version": 1, "createdAt": "2026-08-17T00:00:00.000Z", "updatedAt": "2026-08-17T00:00:00.000Z", "deletedAt": null } },
+    { "operationId": "operation-duplicate", "outcome": "DUPLICATE", "resource": { "id": "30000000-0000-4000-8000-000000000001", "petId": "10000000-0000-4000-8000-000000000001", "title": "Passear", "active": true, "version": 1, "createdAt": "2026-08-17T00:00:00.000Z", "updatedAt": "2026-08-17T00:00:00.000Z", "deletedAt": null } },
+    { "operationId": "operation-conflict", "outcome": "CONFLICT", "error": { "code": "VERSION_CONFLICT", "message": "A atividade foi alterada por outra instalação." } },
+    { "operationId": "operation-rejected", "outcome": "REJECTED", "error": { "code": "NOT_FOUND_ERROR", "message": "Recurso não encontrado." } },
+    { "operationId": "operation-limit", "outcome": "LIMIT_REACHED", "error": { "code": "PET_LIMIT_REACHED", "message": "Limite de pets atingido." } }
+  ]
+}

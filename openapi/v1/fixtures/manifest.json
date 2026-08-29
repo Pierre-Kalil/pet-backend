@@ -1,0 +1,8 @@
+{
+  "contractVersion": "1.1.0",
+  "algorithm": "SHA-256",
+  "files": {
+    "sync-changes-v1.json": "13565bf58a8ba2a12ba63fc7f51fc24d5b9738da13d5e79587b804e65097d7b1",
+    "sync-mutations-v1.json": "f90a56687fab57365bdae8fb607060d4e21d6b4eb071d35b25e0f41bd5273e14"
+  }
+}

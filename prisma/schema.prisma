@@ -1,0 +1,398 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// Technical metadata proves the local database boundary without preempting a business domain.
+model BackendMetadata {
+  id        String   @id @default("local")
+  createdAt DateTime @default(now())
+
+  @@map("backend_metadata")
+}
+
+model Account {
+  id                    String                 @id @default(uuid())
+  email                 String                 @unique
+  passwordHash          String
+  name                  String
+  photoPath             String?
+  darkMode              Boolean                @default(false)
+  notificationsEnabled  Boolean                @default(true)
+  telemetryConsent      Boolean                @default(false)
+  onboardingCompleted   Boolean                @default(false)
+  isDemo                Boolean                @default(false)
+  createdAt             DateTime               @default(now())
+  updatedAt             DateTime               @updatedAt
+  sessions              Session[]
+  pets                  Pet[]
+  supportContacts       SupportContact[]
+  reminders             Reminder[]
+  telemetryEvents       TelemetryEvent[]
+  entitlement           AccountEntitlement?
+  syncOperations        SyncOperation[]
+  installationSequences InstallationSequence[]
+  changeLogs            ChangeLog[]
+  changeSequence        ChangeSequence?
+  routineActivities     RoutineActivity[]
+  routineCompletions    RoutineCompletion[]
+
+  @@map("accounts")
+}
+
+enum PetSpecies {
+  DOG
+  CAT
+}
+
+enum ContactCategory {
+  VETERINARIAN
+  CLINIC
+  PET_SHOP
+}
+
+enum Recurrence {
+  ONCE
+  DAILY
+  WEEKDAYS
+}
+
+model Pet {
+  id                  String                @id @default(uuid())
+  accountId           String
+  slot                Int
+  name                String
+  species             PetSpecies
+  breed               String?
+  birthDate           DateTime?
+  age                 Int?
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+  version             Int                   @default(1)
+  deletedAt           DateTime?
+  account             Account               @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  photo               PetPhoto?
+  vaccines            VaccineRecord[]
+  medications         MedicationRecord[]
+  weights             WeightRecord[]
+  contactLinks        SupportContactPet[]
+  reminders           Reminder[]
+  notificationHistory NotificationHistory[]
+  routineActivities   RoutineActivity[]
+
+  @@unique([accountId, slot])
+  @@index([accountId, id])
+  @@map("pets")
+}
+
+enum ReminderSourceType {
+  CUSTOM
+  VACCINE
+  MEDICATION
+}
+
+enum ScheduleState {
+  EXACT
+  INEXACT
+  NOTIFICATION_DENIED
+  FAILED
+}
+
+model Reminder {
+  id         String                @id @default(uuid())
+  accountId  String
+  petId      String
+  sourceType ReminderSourceType
+  sourceId   String?
+  subject    String
+  triggerAt  DateTime
+  recurrence Recurrence
+  active     Boolean               @default(true)
+  state      ScheduleState         @default(EXACT)
+  createdAt  DateTime              @default(now())
+  updatedAt  DateTime              @updatedAt
+  version    Int                   @default(1)
+  deletedAt  DateTime?
+  account    Account               @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  pet        Pet                   @relation(fields: [petId], references: [id], onDelete: Cascade)
+  history    NotificationHistory[]
+
+  @@index([accountId, id])
+  @@index([active, triggerAt])
+  @@index([petId])
+  @@map("reminders")
+}
+
+model NotificationHistory {
+  id           String             @id @default(uuid())
+  reminderId   String
+  petId        String
+  sourceType   ReminderSourceType
+  sourceId     String?
+  occurrenceAt DateTime
+  state        ScheduleState
+  createdAt    DateTime           @default(now())
+  reminder     Reminder           @relation(fields: [reminderId], references: [id], onDelete: Cascade)
+  pet          Pet                @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@unique([reminderId, occurrenceAt])
+  @@index([petId, occurrenceAt])
+  @@map("notification_history")
+}
+
+model PetPhoto {
+  id        String   @id @default(uuid())
+  petId     String   @unique
+  path      String
+  mimeType  String
+  altText   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  pet       Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@map("pet_photos")
+}
+
+model VaccineRecord {
+  id            String    @id @default(uuid())
+  petId         String
+  name          String
+  appliedAt     DateTime
+  nextAppliedAt DateTime?
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  pet           Pet       @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId, appliedAt])
+  @@map("vaccine_records")
+}
+
+model MedicationRecord {
+  id         String     @id @default(uuid())
+  petId      String
+  name       String
+  startedAt  DateTime
+  time       String
+  recurrence Recurrence
+  endedAt    DateTime?
+  dosage     String?
+  notes      String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  pet        Pet        @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId, startedAt])
+  @@map("medication_records")
+}
+
+model WeightRecord {
+  id         String   @id @default(uuid())
+  petId      String
+  value      Float
+  unit       String
+  measuredAt DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  pet        Pet      @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@index([petId, measuredAt])
+  @@map("weight_records")
+}
+
+model SupportContact {
+  id        String              @id @default(uuid())
+  accountId String
+  name      String
+  category  ContactCategory
+  phone     String
+  address   String?
+  createdAt DateTime            @default(now())
+  updatedAt DateTime            @updatedAt
+  account   Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  petLinks  SupportContactPet[]
+
+  @@index([accountId, id])
+  @@map("support_contacts")
+}
+
+model SupportContactPet {
+  contactId String
+  petId     String
+  contact   SupportContact @relation(fields: [contactId], references: [id], onDelete: Cascade)
+  pet       Pet            @relation(fields: [petId], references: [id], onDelete: Cascade)
+
+  @@id([contactId, petId])
+  @@index([petId])
+  @@map("support_contact_pets")
+}
+
+model Session {
+  id                    String    @id @default(uuid())
+  accountId             String
+  accessTokenHash       String    @unique
+  refreshTokenHash      String    @unique
+  accessTokenExpiresAt  DateTime
+  refreshTokenExpiresAt DateTime
+  offlineUntil          DateTime?
+  revokedAt             DateTime?
+  rotatedFromId         String?   @unique
+  createdAt             DateTime  @default(now())
+  account               Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  rotatedFrom           Session?  @relation("SessionRotation", fields: [rotatedFromId], references: [id])
+  rotatedSession        Session?  @relation("SessionRotation")
+
+  @@index([accountId, refreshTokenExpiresAt])
+  @@map("sessions")
+}
+
+model AccountEntitlement {
+  accountId String   @id
+  plan      String   @default("FREE")
+  maxPets   Int      @default(2)
+  updatedAt DateTime @updatedAt
+  account   Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("account_entitlements")
+}
+
+enum SyncOperationStatus {
+  CONFIRMED
+  CONFLICT
+  REJECTED
+}
+
+model SyncOperation {
+  id             String              @id @default(uuid())
+  accountId      String
+  operationId    String
+  installationId String
+  sequence       Int
+  inputHash      String
+  status         SyncOperationStatus
+  response       String
+  createdAt      DateTime            @default(now())
+  account        Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, operationId])
+  @@index([accountId, installationId, sequence])
+  @@map("sync_operations")
+}
+
+model InstallationSequence {
+  id             String   @id @default(uuid())
+  accountId      String
+  installationId String
+  lastSequence   Int      @default(0)
+  updatedAt      DateTime @updatedAt
+  account        Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, installationId])
+  @@map("installation_sequences")
+}
+
+enum ChangeOperation {
+  UPSERT
+  DELETE
+}
+
+model ChangeLog {
+  id           String          @id @default(uuid())
+  accountId    String
+  sequence     Int
+  resourceType String
+  resourceId   String
+  operation    ChangeOperation
+  version      Int
+  payload      String
+  createdAt    DateTime        @default(now())
+  account      Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, sequence])
+  @@index([accountId, createdAt])
+  @@map("change_logs")
+}
+
+model ChangeSequence {
+  accountId    String   @id
+  lastSequence Int      @default(0)
+  updatedAt    DateTime @updatedAt
+  account      Account  @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@map("change_sequences")
+}
+
+model RoutineActivity {
+  id          String              @id @default(uuid())
+  accountId   String
+  petId       String
+  title       String
+  active      Boolean             @default(true)
+  version     Int                 @default(1)
+  updatedAt   DateTime            @updatedAt
+  deletedAt   DateTime?
+  account     Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  pet         Pet                 @relation(fields: [petId], references: [id], onDelete: Cascade)
+  completions RoutineCompletion[]
+
+  @@index([accountId, id])
+  @@index([petId])
+  @@map("routine_activities")
+}
+
+model RoutineCompletion {
+  id          String          @id @default(uuid())
+  accountId   String
+  activityId  String
+  date        String
+  completedAt DateTime        @default(now())
+  version     Int             @default(1)
+  updatedAt   DateTime        @updatedAt
+  deletedAt   DateTime?
+  account     Account         @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  activity    RoutineActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@unique([accountId, activityId, date])
+  @@index([accountId, date])
+  @@map("routine_completions")
+}
+
+enum ProductEventType {
+  ONBOARDING_VIEWED
+  FIRST_PET_CREATED
+  FIRST_REMINDER_CREATED
+  CONSENT_CHANGED
+  NON_FATAL_FAILURE
+}
+
+enum SafeOperation {
+  ACCOUNT_CONSENT
+  ACCOUNT_ONBOARDING
+  PET_CREATION
+  REMINDER_CREATION
+  REMINDER_PROCESSING
+}
+
+model TelemetryEvent {
+  id        String           @id @default(uuid())
+  accountId String
+  type      ProductEventType
+  operation SafeOperation
+  createdAt DateTime         @default(now())
+  account   Account          @relation(fields: [accountId], references: [id], onDelete: Cascade)
+
+  @@index([accountId, type])
+  @@map("telemetry_events")
+}
+
+model MediaCleanupPending {
+  id        String   @id @default(uuid())
+  accountId String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("media_cleanup_pending")
+}

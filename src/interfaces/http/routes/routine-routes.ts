@@ -1,0 +1,28 @@
+import type { FastifyPluginAsync } from 'fastify'
+import { RoutineService } from '../../../application/routine-service.js'
+import type { AccountService } from '../../../application/account-service.js'
+import { authenticateRequest, getAuthenticatedAccount, type AuthenticatedRequest } from '../auth/authentication.js'
+import { errorResponses, noContentResponse } from '../schemas/api-schemas.js'
+import type { DirectChangeTransaction } from '../../../application/direct-change-transaction.js'
+import { syncChange } from '../../../application/sync-change-serializer.js'
+
+type ActivityParams = { activityId: string }
+type CompletionParams = { activityId: string; date: string }
+type CreateBody = { petId: string; title: string }
+type UpdateBody = { title?: string; active?: boolean; baseVersion: number }
+
+const protectedRoute = { security: [{ bearerAuth: [] }], response: errorResponses } as const
+const accountId = (request: AuthenticatedRequest): string => getAuthenticatedAccount(request).id
+const activitySchema = { type: 'object', additionalProperties: false, required: ['petId', 'title'], properties: { petId: { type: 'string', minLength: 1 }, title: { type: 'string', minLength: 1, maxLength: 160 } } }
+const updateSchema = { type: 'object', additionalProperties: false, required: ['baseVersion'], properties: { title: { type: 'string', minLength: 1, maxLength: 160 }, active: { type: 'boolean' }, baseVersion: { type: 'integer', minimum: 1 } } }
+
+export const createRoutineRoutes = (accounts: AccountService, service: RoutineService, writes?: DirectChangeTransaction<RoutineService>): FastifyPluginAsync => async (app) => {
+  const write = async <T>(work: (transactionalService: RoutineService, publish: (accountId: string, resourceType: 'ROUTINE_ACTIVITY' | 'ROUTINE_COMPLETION', resource: Record<string, unknown>, operation?: 'UPSERT' | 'DELETE') => Promise<void>) => Promise<T>): Promise<T> => writes === undefined ? work(service, async () => undefined) : writes.execute((transactionalService, changes) => work(transactionalService, async (accountId, resourceType, resource, operation = 'UPSERT') => changes.append(syncChange(accountId, resourceType, resource, operation)).then(() => undefined)))
+  const authenticate = async (request: AuthenticatedRequest): Promise<void> => authenticateRequest(request, accounts)
+  app.get('/routine-activities', { preHandler: authenticate, schema: { tags: ['routines'], ...protectedRoute, response: { ...errorResponses, 200: { type: 'array', items: { $ref: 'RoutineActivity#' } } } } }, async (request) => service.listActivities(accountId(request as AuthenticatedRequest)))
+  app.post<{ Body: CreateBody }>('/routine-activities', { preHandler: authenticate, schema: { tags: ['routines'], ...protectedRoute, body: activitySchema, response: { ...errorResponses, 201: { $ref: 'RoutineActivity#' } } } }, async (request, reply) => { const id = accountId(request as AuthenticatedRequest); const resource = await write(async (transactionalService, publish) => { const activity = await transactionalService.createActivity(id, request.body); await publish(id, 'ROUTINE_ACTIVITY', activity as unknown as Record<string, unknown>); return activity }); return reply.status(201).send(resource) })
+  app.get<{ Params: ActivityParams }>('/routine-activities/:activityId', { preHandler: authenticate, schema: { tags: ['routines'], ...protectedRoute, response: { ...errorResponses, 200: { $ref: 'RoutineActivity#' } } } }, async (request) => service.getActivity(accountId(request as AuthenticatedRequest), request.params.activityId))
+  app.patch<{ Params: ActivityParams; Body: UpdateBody }>('/routine-activities/:activityId', { preHandler: authenticate, schema: { tags: ['routines'], ...protectedRoute, body: updateSchema, response: { ...errorResponses, 200: { $ref: 'RoutineActivity#' } } } }, async (request) => { const id = accountId(request as AuthenticatedRequest); return write(async (transactionalService, publish) => { const activity = await transactionalService.updateActivity(id, request.params.activityId, request.body); await publish(id, 'ROUTINE_ACTIVITY', activity as unknown as Record<string, unknown>); return activity }) })
+  app.delete<{ Params: ActivityParams; Querystring: { baseVersion?: number } }>('/routine-activities/:activityId', { preHandler: authenticate, schema: { tags: ['routines'], ...protectedRoute, querystring: { type: 'object', required: ['baseVersion'], properties: { baseVersion: { type: 'integer', minimum: 1 } } }, response: { ...errorResponses, ...noContentResponse } } }, async (request, reply) => { const id = accountId(request as AuthenticatedRequest); await write(async (transactionalService, publish) => { const activity = await transactionalService.deleteActivity(id, request.params.activityId, request.query.baseVersion as number); await publish(id, 'ROUTINE_ACTIVITY', activity as unknown as Record<string, unknown>, 'DELETE') }); return reply.status(204).send() })
+  app.put<{ Params: CompletionParams }>('/routine-activities/:activityId/completions/:date', { preHandler: authenticate, schema: { tags: ['routines'], ...protectedRoute, params: { type: 'object', required: ['activityId', 'date'], properties: { activityId: { type: 'string' }, date: { type: 'string', format: 'date' } } }, response: { ...errorResponses, 200: { $ref: 'RoutineCompletion#' } } } }, async (request) => { const id = accountId(request as AuthenticatedRequest); return write(async (transactionalService, publish) => { const completion = await transactionalService.complete(id, request.params.activityId, request.params.date); await publish(id, 'ROUTINE_COMPLETION', completion as unknown as Record<string, unknown>); return completion }) })
+}

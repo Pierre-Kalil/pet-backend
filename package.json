@@ -1,0 +1,35 @@
+{
+  "name": "meupet-backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "dev": "npm run db:migrate:deploy && tsx watch src/main.ts",
+    "start": "npm run db:migrate:deploy && node dist/main.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "db:generate": "prisma generate",
+    "db:migrate": "tsx src/infra/persistence/migrate.ts dev",
+    "db:migrate:deploy": "tsx src/infra/persistence/migrate.ts deploy"
+  },
+  "dependencies": {
+    "@fastify/multipart": "^9.4.0",
+    "@fastify/swagger": "^9.6.1",
+    "@fastify/swagger-ui": "^6.1.1",
+    "@prisma/client": "^6.17.1",
+    "argon2": "^0.41.1",
+    "dotenv": "^16.6.1",
+    "fastify": "^5.6.1"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.30",
+    "prisma": "^6.17.1",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1"
+  }
+}

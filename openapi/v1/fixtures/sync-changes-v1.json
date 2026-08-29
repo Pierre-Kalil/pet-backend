@@ -1,0 +1,12 @@
+{
+  "contractVersion": "1.1.0",
+  "upserts": [
+    { "resourceType": "PET", "resourceId": "10000000-0000-4000-8000-000000000001", "operation": "UPSERT", "version": 1, "payloadVersion": 1, "payload": { "id": "10000000-0000-4000-8000-000000000001", "name": "Luna", "species": "DOG", "breed": null, "birthDate": null, "version": 1, "createdAt": "2026-08-17T00:00:00.000Z", "updatedAt": "2026-08-17T00:00:00.000Z", "deletedAt": null } },
+    { "resourceType": "REMINDER", "resourceId": "20000000-0000-4000-8000-000000000001", "operation": "UPSERT", "version": 1, "payloadVersion": 1, "payload": { "id": "20000000-0000-4000-8000-000000000001", "petId": "10000000-0000-4000-8000-000000000001", "sourceType": "CUSTOM", "sourceId": null, "subject": "Ração", "triggerAt": "2026-08-17T08:00:00.000Z", "recurrence": "DAILY", "active": true, "state": "EXACT", "version": 1, "createdAt": "2026-08-17T00:00:00.000Z", "updatedAt": "2026-08-17T00:00:00.000Z", "deletedAt": null } },
+    { "resourceType": "ROUTINE_ACTIVITY", "resourceId": "30000000-0000-4000-8000-000000000001", "operation": "UPSERT", "version": 1, "payloadVersion": 1, "payload": { "id": "30000000-0000-4000-8000-000000000001", "petId": "10000000-0000-4000-8000-000000000001", "title": "Passear", "active": true, "version": 1, "createdAt": "2026-08-17T00:00:00.000Z", "updatedAt": "2026-08-17T00:00:00.000Z", "deletedAt": null } },
+    { "resourceType": "ROUTINE_COMPLETION", "resourceId": "40000000-0000-4000-8000-000000000001", "operation": "UPSERT", "version": 1, "payloadVersion": 1, "payload": { "id": "40000000-0000-4000-8000-000000000001", "activityId": "30000000-0000-4000-8000-000000000001", "date": "2026-08-17", "completedAt": "2026-08-17T08:00:00.000Z", "version": 1, "createdAt": "2026-08-17T08:00:00.000Z", "updatedAt": "2026-08-17T08:00:00.000Z", "deletedAt": null } }
+  ],
+  "tombstone": { "resourceType": "PET", "resourceId": "10000000-0000-4000-8000-000000000001", "operation": "DELETE", "version": 2, "payloadVersion": 1, "payload": { "resourceType": "PET", "resourceId": "10000000-0000-4000-8000-000000000001", "version": 2, "deletedAt": "2026-08-17T09:00:00.000Z", "tombstone": true } },
+  "rebuild": { "changes": [], "nextCursor": null, "rebuildRequired": true },
+  "snapshot": { "mode": "snapshot", "nextCursor": "opaque", "rebuildRequired": false }
+}
