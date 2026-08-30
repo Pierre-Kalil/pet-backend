@@ -6,6 +6,8 @@ Esta referencia resume o contrato para o aplicativo mobile. O documento OpenAPI 
 - OpenAPI JSON: `http://<host>:<port>/documentation/json`
 - Health check: `GET http://<host>:<port>/api/v1/health`
 
+A resposta do health é `{ "status": "ok", "version": "<versão>" }`. Em homologação e produção, `version` corresponde ao SHA da imagem implantada; em desenvolvimento local, o fallback é `local-development`. `APP_VERSION` é obrigatório nos ambientes implantados.
+
 Com a configuracao padrao, o servidor local usa `http://127.0.0.1:3000`. Um emulador Android nao acessa o `localhost` da maquina hospedeira: use `http://10.0.2.2:3000` no emulador oficial. Em dispositivo fisico, use o IP LAN da maquina e configure `HOST=0.0.0.0` ao iniciar o backend.
 
 ## Ambiente Local E Release

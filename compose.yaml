@@ -1,0 +1,36 @@
+services:
+  api:
+    image: ${IMAGE_REFERENCE:?IMAGE_REFERENCE must identify an immutable image}
+    restart: unless-stopped
+    init: true
+    environment:
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: file:/app/data/meupet.db
+      MEDIA_DIRECTORY: /app/data/media
+      APP_VERSION: ${APP_VERSION:?APP_VERSION must identify the deployed commit}
+    volumes:
+      - api_data:/app/data
+      - api_media:/app/data/media
+    networks:
+      - api_network
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          fetch('http://127.0.0.1:3000/api/v1/health').then(response =>
+          process.exit(response.ok ? 0 : 1)).catch(() => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
+volumes:
+  api_data:
+  api_media:
+
+networks:
+  api_network:
+    internal: true

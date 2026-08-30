@@ -1,0 +1,18 @@
+name: meupet-production
+
+services:
+  api:
+    env_file:
+      - ${MEUPET_PRODUCTION_ENV_FILE:-/etc/meupet/production.env}
+    environment:
+      NODE_ENV: production
+
+volumes:
+  api_data:
+    name: meupet_production_data
+  api_media:
+    name: meupet_production_media
+
+networks:
+  api_network:
+    name: meupet_production_network

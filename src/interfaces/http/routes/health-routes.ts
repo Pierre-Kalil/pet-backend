@@ -1,12 +1,17 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { errorResponses } from '../schemas/api-schemas.js'
 
+type HealthRouteOptions = {
+  appVersion: string
+}
+
 const healthResponseSchema = {
   type: 'object',
   additionalProperties: false,
-  required: ['status'],
+  required: ['status', 'version'],
   properties: {
     status: { type: 'string', const: 'ok' },
+    version: { type: 'string', minLength: 1 },
   },
 } as const
 
@@ -22,7 +27,7 @@ const healthQuerySchema = {
   },
 } as const
 
-export const healthRoutes: FastifyPluginAsync = async (app) => {
+export const healthRoutes: FastifyPluginAsync<HealthRouteOptions> = async (app, options) => {
   app.get(
     '/health',
     {
@@ -36,6 +41,6 @@ export const healthRoutes: FastifyPluginAsync = async (app) => {
         },
       },
     },
-    async () => ({ status: 'ok' }),
+    async () => ({ status: 'ok', version: options.appVersion }),
   )
 }
