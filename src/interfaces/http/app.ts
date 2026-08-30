@@ -161,7 +161,7 @@ export const createHttpApp = async ({ accountService, logger = false, mediaDirec
       message: 'Recurso não encontrado.',
     })
   })
-  await app.register(healthRoutes, { prefix: '/api/v1' })
+  await app.register(healthRoutes, { prefix: '/api/v1', appVersion: config.appVersion })
   await app.register(createAuthRoutes(service), { prefix: '/api/v1' })
   await app.register(createLifecycleRoutes(service, lifecycle), { prefix: '/api/v1' })
   await app.register(createDemoTelemetryRoutes(service, demos, telemetry), { prefix: '/api/v1' })

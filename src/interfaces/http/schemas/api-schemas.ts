@@ -140,7 +140,7 @@ export const apiSchemas = [
     properties: { account: { $ref: 'Account#' }, scenarioRevision: { type: 'string', minLength: 1 } },
   },
   { $id: 'MessageResponse', type: 'object', additionalProperties: false, required: ['message'], properties: { message: { type: 'string' } } },
-  { $id: 'HealthResponse', type: 'object', additionalProperties: false, required: ['status'], properties: { status: { type: 'string', const: 'ok' } } },
+  { $id: 'HealthResponse', type: 'object', additionalProperties: false, required: ['status', 'version'], properties: { status: { type: 'string', const: 'ok' }, version: { type: 'string', minLength: 1 } } },
   { $id: 'TelemetrySummary', type: 'object', additionalProperties: false, required: ['completionRate', 'completedSteps', 'totalSteps'], properties: { completionRate: { type: 'number' }, completedSteps: { type: 'integer' }, totalSteps: { type: 'integer' } } },
 ] as const
 

@@ -1,0 +1,9 @@
+# Domains are supplied by /etc/meupet/caddy.env on the VPS.
+# Caddy obtains and renews certificates automatically for both hostnames.
+{$MEUPET_STAGING_DOMAIN} {
+	reverse_proxy api:3000
+}
+
+{$MEUPET_PRODUCTION_DOMAIN} {
+	reverse_proxy api:3000
+}

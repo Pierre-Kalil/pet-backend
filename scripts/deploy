@@ -1,0 +1,73 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+readonly DEPLOY_ROOT="${MEUPET_DEPLOY_ROOT:-/opt/meupet}"
+log() {
+  printf '[deploy] environment=%s version=%s stage=%s\n' "$DEPLOY_ENVIRONMENT" "$DEPLOY_VERSION" "$1"
+}
+
+fail() {
+  printf '[deploy] environment=%s version=%s result=failed reason=%s\n' "$DEPLOY_ENVIRONMENT" "${DEPLOY_VERSION:-unknown}" "$1" >&2
+  exit 1
+}
+
+if [[ $# -ne 2 ]]; then
+  printf 'Usage: %s <staging|production> <ghcr-image:sha-<full-sha>|ghcr-image@sha256:<digest>>\n' "$0" >&2
+  exit 64
+fi
+
+DEPLOY_ENVIRONMENT="$1"
+IMAGE_REFERENCE="$2"
+
+case "$DEPLOY_ENVIRONMENT" in
+  staging|production) ;;
+  *) fail 'invalid environment' ;;
+esac
+
+if [[ "$IMAGE_REFERENCE" =~ :sha-([[:xdigit:]]{40})$ ]]; then
+  DEPLOY_VERSION="${BASH_REMATCH[1]}"
+elif [[ "$IMAGE_REFERENCE" =~ @sha256:[[:xdigit:]]{64}$ ]]; then
+  DEPLOY_VERSION="digest"
+else
+  fail 'image reference must use a full SHA tag or sha256 digest'
+fi
+
+if [[ ! "$IMAGE_REFERENCE" =~ ^ghcr\.io/[a-z0-9._/-]+(:sha-[[:xdigit:]]{40}|@sha256:[[:xdigit:]]{64})$ ]]; then
+  fail 'image reference must point to GHCR and be immutable'
+fi
+
+if [[ ! -d "$DEPLOY_ROOT" ]]; then
+  fail "deploy directory does not exist: $DEPLOY_ROOT"
+fi
+
+compose_file="compose.${DEPLOY_ENVIRONMENT}.yaml"
+project="meupet-${DEPLOY_ENVIRONMENT}"
+env_file="/etc/meupet/${DEPLOY_ENVIRONMENT}.env"
+compose=(docker compose -p "$project" --env-file "$env_file" -f "$DEPLOY_ROOT/compose.yaml" -f "$DEPLOY_ROOT/$compose_file")
+
+if [[ -n "${GHCR_TOKEN:-}" ]]; then
+  log ghcr-login
+  printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "${GHCR_USERNAME:-deploy}" --password-stdin >/dev/null
+fi
+
+log pull
+IMAGE_REFERENCE="$IMAGE_REFERENCE" "${compose[@]}" pull api
+
+log migration
+IMAGE_REFERENCE="$IMAGE_REFERENCE" APP_VERSION="$DEPLOY_VERSION" "${compose[@]}" run --rm api npm run db:migrate:deploy
+
+log compose
+IMAGE_REFERENCE="$IMAGE_REFERENCE" APP_VERSION="$DEPLOY_VERSION" "${compose[@]}" up -d --wait
+
+log health
+health_json="$(IMAGE_REFERENCE="$IMAGE_REFERENCE" APP_VERSION="$DEPLOY_VERSION" "${compose[@]}" exec -T api node -e "fetch('http://127.0.0.1:3000/api/v1/health').then(async response => { if (!response.ok) process.exit(1); process.stdout.write(await response.text()) }).catch(() => process.exit(1))")" || fail 'health request failed'
+
+if [[ "$health_json" != *"\"status\":\"ok\""* ]]; then
+  fail 'health status is not ok'
+fi
+if [[ "$DEPLOY_VERSION" != digest && "$health_json" != *"\"version\":\"$DEPLOY_VERSION\""* ]]; then
+  fail 'health version differs from requested SHA'
+fi
+
+printf '[deploy] environment=%s version=%s result=success\n' "$DEPLOY_ENVIRONMENT" "$DEPLOY_VERSION"

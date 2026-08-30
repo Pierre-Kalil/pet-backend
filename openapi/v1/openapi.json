@@ -929,7 +929,8 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "status"
+          "status",
+          "version"
         ],
         "properties": {
           "status": {
@@ -937,6 +938,10 @@
             "enum": [
               "ok"
             ]
+          },
+          "version": {
+            "type": "string",
+            "minLength": 1
           }
         }
       },

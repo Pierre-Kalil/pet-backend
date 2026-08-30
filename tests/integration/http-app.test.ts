@@ -29,7 +29,7 @@ describe('HTTP contract', () => {
     const response = await app.inject({ method: 'GET', url: '/api/v1/health' })
 
     expect(response.statusCode).toBe(200)
-    expect(response.json()).toEqual({ status: 'ok' })
+    expect(response.json()).toEqual({ status: 'ok', version: 'local-development' })
   })
 
   it('does not expose an unversioned health route', async () => {
